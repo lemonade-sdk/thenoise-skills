@@ -116,13 +116,22 @@ moment; show the user the whole `video.mp4`, not just the newest part
 3. Before writing prompts, load the model's contract:
    `python3 scripts/guides_for.py RECIPE --mode t2v|i2v|ref2v` lists the
    official guide files — read them. Universal rules: one beat per prompt;
-   motion and camera explicit; continuation prompts state the **change** from
-   the previous link, not a restatement. Per-model facts:
+   motion and camera explicit. **Seam rules (all chaining modes):**
+   - A continuation prompt must OPEN on the previous link's closing state —
+     same scene, same positions, ideally echoing its closing clause — and
+     only then develop. A continuation prompt that jumps straight to new
+     business makes the server-side hand-off effectively ignored.
+   - Keep utterances (dialogue, laughs, shouts) and musical dynamics
+     (crescendi, entries, resolves) away from the joins: write calm audio
+     beds near seams and let new speech and musical events land in the
+     middle of a segment. Per-model facts:
    - **h3video**: length envelope **4–15 s** (96–360 frames @ 24 fps, official
      model card) — the server accepts any frame count, quality does not.
      Chains carry *sound* — write the audio bed and let new
      content arrive over a second or more; business crammed into the join's
-     head breaks it.
+     head breaks it. Chain links are rendered at the server's own link
+     length (the recipe default frames, ≈124f observed) — `--link-frames`
+     does not extend them; for more time write more links.
    - **wan2.2**: one continuous "doing X" phrasing per 81-frame link
      (81f @ 16 fps ≈ 5 s, its trained length).
    - **ltx (2.3/2.5)**: no native chain — long content is last-frame i2v

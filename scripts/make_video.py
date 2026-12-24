@@ -144,7 +144,7 @@ def plan(cli, profile, defaults):
             print(f"plan: {cli.duration:.1f}s = {frames}f exceeds this model's single-clip "
                   f"guidance envelope ({cap}f ~ {cap/fps:.1f}s). Either ask for less, "
                   f"or write {want} prompts for ~{link}f links "
-                  f"(--link-frames sizes them).", file=sys.stderr)
+                  f"(--link-frames sizes them where the server's chain config allows).", file=sys.stderr)
             sys.exit(2)
         return {"mode": "single", "links": 1, "frames": frames, "fps": fps}
     if not cli.duration:
@@ -443,6 +443,10 @@ def main():
             except ThenoiseError:
                 run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, final])
         n, sec = measure(final)
+        if n and cli.duration and abs(sec - cli.duration) > 0.25 * cli.duration:
+            print(f"WARNING: asked {cli.duration:.1f}s, delivered {sec:.2f}s — the engine "
+                  f"sizes/clamps rendered frames its own way (see per-link measured "
+                  f"lines); adjust link count, not the arithmetic.", file=sys.stderr)
         print(f"FINAL {final} ({os.path.getsize(final)} bytes" +
               (f", {n}f {sec:.2f}s measured" if n else "") +
               f", {len(links_out)} links, engine {engine}, recipe {resident})")
