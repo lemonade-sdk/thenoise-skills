@@ -133,6 +133,10 @@ moment; show the user the whole `video.mp4`, not just the newest part
      middle of a segment. Per-model facts:
    - **h3video**: length envelope **4–15 s** (96–360 frames @ 24 fps, official
      model card) — the server accepts any frame count, quality does not.
+     Style loras often exist in per-mode variants (a ref2v-flavored build
+     of the same style alongside the base one); loras are listed live via
+     `scripts/loras.py` — match the variant to the mode rather than
+     assuming one lora covers both.
      Chains carry *sound* — write the audio bed and let new
      content arrive over a second or more; business crammed into the join's
      head breaks it. Maximize each link's length within the model's
@@ -150,7 +154,8 @@ moment; show the user the whole `video.mp4`, not just the newest part
    - **fallback (no native chain)**: re-state key identity and environment in
      every link's prompt to slow drift.
    - **step-count loras**: turbo-style loras very often carry their step
-     count in the name (`h3-turbo4` → `--steps 4`); the scripts warn when
+     count in the name (a lora named `…turbo4` → `--steps 4`); the scripts
+     warn when
      the name and the sent step count disagree — follow the warning unless
      you know better about that specific lora.
    - **every model**: asked frame counts (and dimensions) are *requests* —
