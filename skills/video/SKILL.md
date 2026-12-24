@@ -117,10 +117,16 @@ moment; show the user the whole `video.mp4`, not just the newest part
    `python3 scripts/guides_for.py RECIPE --mode t2v|i2v|ref2v` lists the
    official guide files — read them. Universal rules: one beat per prompt;
    motion and camera explicit. **Seam rules (all chaining modes):**
-   - A continuation prompt must OPEN on the previous link's closing state —
-     same scene, same positions, ideally echoing its closing clause — and
-     only then develop. A continuation prompt that jumps straight to new
-     business makes the server-side hand-off effectively ignored.
+   - A continuation prompt's OPENING must concretely DESCRIBE the previous
+     link's closing state — same subjects, positions, light, weather — and
+     only then develop. It works by matching what the handed-off latents
+     already contain. Meta-references are noise: the model never saw the
+     last clip's *prompt*, so "continuing from the previous scene" refers
+     to nothing — write the state itself, as if painting frame zero.
+   - Land seams in calm: end each non-final link with motion settling and
+     open on that stillness. (Soft rule — models recover well — but the
+     milder the motion at the join, the lower the chance of a visible
+     transition.)
    - Keep utterances (dialogue, laughs, shouts) and musical dynamics
      (crescendi, entries, resolves) away from the joins: write calm audio
      beds near seams and let new speech and musical events land in the
