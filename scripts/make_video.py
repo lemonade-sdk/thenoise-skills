@@ -60,6 +60,33 @@ def run(cmd):
     if r.returncode != 0:
         raise ThenoiseError(f"{cmd[0]} failed: {r.stderr[-400:]}")
 
+def snap_frames(frames, chain):
+    """VAE frame laws (LTX: (F-1) % 8 == 0) — snap to nearest legal count."""
+    mod, off = chain.get("frames_mod"), chain.get("frames_offset", 0)
+    if not mod:
+        return frames
+    snapped = round((frames - off) / mod) * mod + off
+    return max(snapped, off + mod)  # never below one legal period
+
+def measure(path):
+    """Actual frames/seconds as written, not as requested: the engine rounds
+    frame counts to what the model accepts, and chains eat overlap frames.
+    Agents must trust measurement over arithmetic, so we print measurement."""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-count_frames",
+                            "-select_streams", "v:0", "-show_entries",
+                            "stream=nb_read_frames,r_frame_rate", "-of", "csv=p=0", path],
+                           capture_output=True, text=True, check=True)
+        n, fr = r.stdout.strip().split(",")
+        if "/" in n:  # ffprobe prints stream-field order, not request order
+            n, fr = fr, n
+        num, _, den = fr.partition("/")
+        n = int(n)
+        fps = float(num) / float(den or 1)
+        return n, n / fps
+    except Exception:
+        return None, None
+
 def plan(cli, profile, defaults):
     fps = cli.fps or defaults.get("fps") or 24
     chain = profile.get("chain", {})
@@ -67,16 +94,22 @@ def plan(cli, profile, defaults):
     if n == 1:
         if not cli.duration:
             return {"mode": "single", "links": 1, "frames": None, "fps": fps}
-        frames = round(cli.duration * fps)
+        frames = snap_frames(round(cli.duration * fps), chain)
         cap = chain.get("single_max_frames")
+        floor = chain.get("single_min_frames")
+        if floor and frames < floor:
+            print(f"plan: {cli.duration:.1f}s = {frames}f is under this model's shortest "
+                  f"well-formed clip ({floor}f ~ {floor/fps:.1f}s). The server accepts any "
+                  f"count; the model was not made for it. Lengthen the shot or accept "
+                  f"untested quality by driving the API directly.", file=sys.stderr)
+            sys.exit(2)
         if cap and frames > cap:
             link = chain.get("link_frames", cap)
             want = -(-frames // link)
             print(f"plan: {cli.duration:.1f}s = {frames}f exceeds this model's single-clip "
                   f"guidance envelope ({cap}f ~ {cap/fps:.1f}s). Either ask for less, "
-                  f"or write {want} prompts for ~{link}f links"
-                  + (" (--link-frames 360 for full-length h3video links)" if not chain.get("link_frames") else "")
-                  + ".", file=sys.stderr)
+                  f"or write {want} prompts for ~{link}f links "
+                  f"(--link-frames sizes them).", file=sys.stderr)
             sys.exit(2)
         return {"mode": "single", "links": 1, "frames": frames, "fps": fps}
     if not cli.duration:
@@ -85,7 +118,24 @@ def plan(cli, profile, defaults):
     link_frames = cli.link_frames or chain.get("link_frames") or defaults.get("frames")
     if not link_frames:
         print("plan: cannot size links — no --link-frames, no trained link in the profile, "
+              "and the live recipe defaults carry no 'frames' (this recipe is one such). "
+              "Pass --link-frames; illegal counts get snapped.", file=sys.stderr)
+        sys.exit(2)
+    link_frames = snap_frames(link_frames, chain)
+    if not link_frames:
+        print("plan: cannot size links — no --link-frames, no trained link in the profile, "
               "and the live recipe default has no 'frames'", file=sys.stderr)
+        sys.exit(2)
+    floor = chain.get("single_min_frames")
+    if floor and link_frames < floor:
+        print(f"plan: links of {link_frames}f are under this model's shortest well-formed "
+              f"clip ({floor}f ~ {floor/fps:.1f}s); raise --link-frames.", file=sys.stderr)
+        sys.exit(2)
+    cap = chain.get("single_max_frames")
+    if cap and link_frames > cap:
+        print(f"plan: links of {link_frames}f exceed this model's longest well-formed "
+              f"clip ({cap}f ~ {cap/fps:.1f}s); lower --link-frames and add links.",
+              file=sys.stderr)
         sys.exit(2)
     link_s = link_frames / fps
     want = max(2, -(-cli.duration // link_s))
@@ -175,6 +225,8 @@ def main():
     defaults = (tn.recipe(target).get("defaults") or {}) if target else {}
 
     p = plan(cli, profile, defaults)
+    # the plan's canvas timing is part of what gets sent; will_send must show it
+    p_fields = {"frames": p["frames"], "fps": p["fps"]}
     if cli.dry_run:
         print(json.dumps({"engine": engine or "(from recipe)", "recipe": target,
                           "would_load": bool(cli.recipe and not same_recipe(resident, cli.recipe)),
@@ -183,7 +235,8 @@ def main():
                           **{k: v for k, v in
                                                       (("steps", cli.steps), ("guidance_scale", cli.guidance),
                                                        ("width", cli.width), ("height", cli.height))
-                                                      if v is not None}},
+                                                      if v is not None},
+                          **p_fields},
                           **p}, default=str))
         return
     os.makedirs(cli.out, exist_ok=True)
@@ -302,7 +355,9 @@ def main():
             mp4 = os.path.join(cli.out, f"link_{idx}.{cli.output_format}")
             tn.download(f"/jobs/{rec['id']}/content", mp4)
             links_out.append(mp4)
-            print(f"link {i} done -> {mp4}", flush=True)
+            n, sec = measure(mp4)
+            print(f"link {idx} done -> {mp4}" + (f" ({n}f, {sec:.2f}s measured)" if n else ""),
+                  flush=True)
             if strategy == "chain":
                 ch = os.path.join(cli.out, f"link_{idx}.chain.safetensors")
                 try:
@@ -325,8 +380,10 @@ def main():
                      "-c", "copy", final])
             except ThenoiseError:
                 run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, final])
-        print(f"FINAL {final} ({os.path.getsize(final)} bytes, {len(links_out)} links, "
-              f"engine {engine}, recipe {resident})")
+        n, sec = measure(final)
+        print(f"FINAL {final} ({os.path.getsize(final)} bytes" +
+              (f", {n}f {sec:.2f}s measured" if n else "") +
+              f", {len(links_out)} links, engine {engine}, recipe {resident})")
         # plan.json only after success: a failed retake/extend must leave the
         # plan its artifacts still match
         json.dump(new_plan, open(plan_path, "w"), indent=2)

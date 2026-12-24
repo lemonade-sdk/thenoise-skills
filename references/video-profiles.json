@@ -1,5 +1,5 @@
 {
-  "_comment": "Machine decisions only \u2014 model-facing rules live in skills/video/SKILL.md. fps/frames/size defaults are LIVE from GET /models/{name}. Engine keys match case/punctuation-insensitively (h3_video == h3video). Informational, not prescriptive.",
+  "_comment": "Machine decisions only \u2014 model-facing rules live in skills/video/SKILL.md. fps/frames/size defaults are LIVE from GET /models/{name}. Engine keys match case/punctuation-insensitively (h3_video == h3video). Length envelopes: h3 = official model card (4-15 s @ 24 fps); wan22 = trained clip (81f @ 16 fps); ltx = official card/API page (max documented is 20 s at <=1080p; open-weights beyond that is uncharted), VAE needs (F-1) % 8 == 0 so plans snap to frames_mod+frames_offset.",
   "_recipe_overrides": {
     "LTX-2.3*": "ltx2.3",
     "LTX-2.5*": "ltx2.5",
@@ -10,7 +10,8 @@
     "chain": {
       "supported": true,
       "carries_sound": true,
-      "single_max_frames": 360
+      "single_max_frames": 360,
+      "single_min_frames": 96
     }
   },
   "wan22": {
@@ -24,12 +25,20 @@
   },
   "ltx2.3": {
     "chain": {
-      "supported": false
+      "supported": false,
+      "single_min_frames": 97,
+      "single_max_frames": 481,
+      "frames_mod": 8,
+      "frames_offset": 1
     }
   },
   "ltx2.5": {
     "chain": {
-      "supported": false
+      "supported": false,
+      "single_min_frames": 97,
+      "single_max_frames": 481,
+      "frames_mod": 8,
+      "frames_offset": 1
     }
   }
 }

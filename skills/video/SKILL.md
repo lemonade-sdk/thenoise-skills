@@ -86,12 +86,26 @@ further fix can start from.
    official guide files — read them. Universal rules: one beat per prompt;
    motion and camera explicit; continuation prompts state the **change** from
    the previous link, not a restatement. Per-model facts:
-   - **h3video**: chains carry *sound* — write the audio bed and let new
+   - **h3video**: length envelope **4–15 s** (96–360 frames @ 24 fps, official
+     model card) — the server accepts any frame count, quality does not.
+     Chains carry *sound* — write the audio bed and let new
      content arrive over a second or more; business crammed into the join's
      head breaks it.
-   - **wan2.2**: one continuous "doing X" phrasing per 81-frame link.
+   - **wan2.2**: one continuous "doing X" phrasing per 81-frame link
+     (81f @ 16 fps ≈ 5 s, its trained length).
+   - **ltx (2.3/2.5)**: no native chain — long content is last-frame i2v
+     (fallback bullet). Single clips: the documented envelope is ~4–20 s
+     @ 24 fps (97–481f at ≤1080p; 1440p/4K caps at 10 s) and the VAE
+     requires **(F−1) % 8 == 0** — the planner snaps frame counts for you
+     (120 → 121), so never hand-pick counts like 120 or 240 yourself.
    - **fallback (no native chain)**: re-state key identity and environment in
      every link's prompt to slow drift.
+   - **every model**: asked frame counts (and dimensions) are *requests* —
+     the engine rounds them to what the model accepts, and chains also eat
+     overlap frames on non-terminal links (h3 ≈ 17 per join). The
+     `measured` numbers printed on each `link done` and `FINAL` line are
+     ground truth; report those and never re-plan over an arithmetic
+     mismatch alone.
 4. CONFIRM ONCE before burning GPU minutes: one short message stating
    recipe, duration, **resolution/aspect** (say what the default is — users
    forget to specify and later regret it; when a FIRST or LAST frame was
