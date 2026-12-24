@@ -1,0 +1,35 @@
+{
+  "_comment": "Machine decisions only \u2014 model-facing rules live in skills/video/SKILL.md. fps/frames/size defaults are LIVE from GET /models/{name}. Engine keys match case/punctuation-insensitively (h3_video == h3video). Informational, not prescriptive.",
+  "_recipe_overrides": {
+    "LTX-2.3*": "ltx2.3",
+    "LTX-2.5*": "ltx2.5",
+    "H3-Video*": "h3video",
+    "Wan-2.2-*": "wan22"
+  },
+  "h3video": {
+    "chain": {
+      "supported": true,
+      "carries_sound": true,
+      "single_max_frames": 360
+    }
+  },
+  "wan22": {
+    "chain": {
+      "supported": true,
+      "carries_sound": false,
+      "link_frames": 81,
+      "requires_loras": true,
+      "single_max_frames": 81
+    }
+  },
+  "ltx2.3": {
+    "chain": {
+      "supported": false
+    }
+  },
+  "ltx2.5": {
+    "chain": {
+      "supported": false
+    }
+  }
+}

@@ -1,0 +1,113 @@
+---
+name: video
+description: Generate video on a thenoise server — a single clip or a continuous video of any target duration, with prompt contracts respected. Use for any request to make, generate, extend or retake a video/clip. Chaining is applied only when the target exceeds the model's single-clip envelope; the script decides.
+---
+
+# Video (thenoise)
+
+Ground rules: the pack directory is **read-only** during work — run scripts
+from the user's project dir, put `--out` there, and if the pack itself is
+broken, report it to the user; never edit scripts/profiles/guides mid-task to
+force a path through. One path for one clip or many: `scripts/make_video.py`;
+chaining appears only when the target exceeds the model's single-clip
+guidance envelope, and the plan decides that, not you. Never hand-write curl
+against the job API.
+
+## What the user handed you means what
+
+Decide this FIRST — most creative requests arrive as *materials*, not modes:
+
+| The user says… | Engine meaning |
+|---|---|
+| "start from this picture" / shows the literal opening frame | `--image` (i2v) |
+| "…and it ends like THIS picture" | `--end-image` too (flf2v; model-gated, check live capabilities) |
+| "this character/object/room must appear" (not a frame of it) | `--reference path` ×N (ref2v; needs `capabilities.video.ref2v`, else fall back to i2v from a generated still or describe it in the prompt and SAY so) |
+| "no picture, but it should look like X" | generate the keyframe first (image recipe — a model swap: budget it) — then `--image` |
+| "with this music / soundtrack" | `make_video` then `mix_music.py` (see Post) |
+| "use the sound from X" | reference/replace via `mix_music.py --mode replace`; h3video also *takes* sound references per its docs |
+
+When ambiguous between first-frame and reference ("here's my fox"), ask ONE
+question: "should the video open exactly on this image, or should the fox
+appear in a new scene?" — the answer picks the mode.
+
+## Fixing takes: retake and extend
+
+A finished run keeps everything needed to fix itself: every link's mp4,
+its `resolved` request (`link_N.resolved.json`), its chain hand-off, and
+`plan.json` in the out dir.
+
+- **"link 2 was bad"** → edit shot 2's prompt (and anything after it),
+  rerun with `--retake-from 2` and the SAME `--out` and shot count: links
+  before it are reused untouched, link 2 restarts from link 1's saved
+  hand-off. Retaking across a seam that has no saved hand-off (an old
+  run's final link) is refused with the reason.
+- **"make it longer"** → new prompts in the shots file, `--extend`, same
+  `--out`: the new links continue from the current last frame — visual
+  continuity, not tensor (role-last leaves no hand-off); say so to the
+  user. The old final becomes the prefix of the new one.
+
+Both revalidate against `plan.json` (mode and link count must match) and
+only rewrite it on success — a failed fix always leaves the state a
+further fix can start from.
+
+## Post-production verbs (after the clip exists)
+
+- `mix_music.py VIDEO MUSIC --mode duck|mix|replace|mute` — h3video ships a
+  synced SFX bed of its own: default **duck** keeps it under the music; ask
+  the user only when their request genuinely conflicts ("just my song" →
+  replace).
+- `extract_frame.py VIDEO --first|--last|--at T|--grid N` — end cards,
+  thumbnails, contact sheets for comparing takes, and the last frame of take
+  1 as the `--image` of a follow-up chain.
+
+## Workflow
+
+1. Pick a recipe if the user didn't (`GET /models`, downloaded ones) and let
+   the request drive it: wants sound / best continuity → h3video recipes;
+   wan2.2 → 81-frame trained links and SVI HIGH/LOW loras on continuations
+   only (first clip WITHOUT); everything else → last-frame i2v fallback,
+   which drifts — say so if you use it. Model capabilities (`capabilities.video`:
+   t2v/i2v/flf2v/ref2v) come from `GET /health` and only exist once a model
+   is resident; LoRA NAMES are always live (`scripts/loras.py`, no model
+   needed), their ROLES belong to the resident model — don't page models
+   back and forth just to browse roles.
+2. `python3 scripts/make_video.py --dry-run --duration S --shots shots.json
+   --recipe NAME` — answers single-vs-chain, link count, and `will_send`
+   (every field the recipe declares + your flags; the server never reads the
+   recipe for itself) **without loading anything**.
+3. Before writing prompts, load the model's contract:
+   `python3 scripts/guides_for.py RECIPE --mode t2v|i2v|ref2v` lists the
+   official guide files — read them. Universal rules: one beat per prompt;
+   motion and camera explicit; continuation prompts state the **change** from
+   the previous link, not a restatement. Per-model facts:
+   - **h3video**: chains carry *sound* — write the audio bed and let new
+     content arrive over a second or more; business crammed into the join's
+     head breaks it.
+   - **wan2.2**: one continuous "doing X" phrasing per 81-frame link.
+   - **fallback (no native chain)**: re-state key identity and environment in
+     every link's prompt to slow drift.
+4. CONFIRM ONCE before burning GPU minutes: one short message stating
+   recipe, duration, **resolution/aspect** (say what the default is — users
+   forget to specify and later regret it; when a FIRST or LAST frame was
+   supplied, its canvas is the sane default and the script follows it —
+   state that size). References constrain nothing.
+   For word-y sizes ("4MP portrait 4:3") compute pixels with
+   `scripts/resolve_size.py --mp 4 --wr 4 --hr 3` — never do the arithmetic
+   in prose; "portrait" overrides the ratio's nominal direction, so hand it
+   `--orientation portrait` rather than flipping numbers yourself.
+   steps/loras, audio handling, and one line per planned shot's prompt;
+   if the user has saved profiles (`personal/profiles/`), offer
+   `--profile NAME` as the starting point.
+   Ask about what the user hasn't given you; at most one round trip, then run.
+5. Run: `python3 scripts/make_video.py --recipe NAME --duration S --shots
+   shots.json [--image first.png] [--link-frames N] [--lora ...] --out DIR`.
+   Blocking; one line per link; ends with `FINAL <path>`.
+6. Report the final path and duration. Keep `--out DIR` if the user may want
+   to extend or retake a link (hand-offs and per-link files live there).
+
+## Failure
+
+Exit 2 = re-plan: the stderr message states exactly what is needed (link
+count, envelope, missing frames). Exit 3 = server/job failure — read
+`out/trace.json` (plan, links done, server error) before retrying. Outputs
+are handed out once by the server; never re-fetch, rerun the link instead.

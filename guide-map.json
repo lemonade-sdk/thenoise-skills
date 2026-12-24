@@ -1,0 +1,77 @@
+{
+  "_comment": "Recipe family -> guide selection. Keys match recipes/ dir names in thenoise. Paths are relative to references/guides/. 'default' loads for any generation request; 'modes' load additionally per request mode. 'recipes' overrides by recipe name (fnmatch).",
+  "families": {
+    "anima": { "default": ["anima/prompting.md"] },
+    "fibo2": {
+      "default": ["fibo2/prompting.md", "fibo2/negative-prompts.json", "fibo2/vgl-caption-schema.json"],
+      "modes": { "edit": ["fibo2/vgl-edit-system-prompt.txt"] },
+      "note": "plain text is not the native contract; prompts go through a VGL rewriter (see prompting.md)"
+    },
+    "flux": { "default": ["flux/prompting-flux2.md"] },
+    "flux3": { "default": ["flux/prompting-flux2.md"], "note": "inheritance unverified; model is dead-on-arrival" },
+    "h3image": {
+      "default": ["h3image/SKILL.md"],
+      "modes": { "t2i": ["h3image/t2i-reference.txt"], "edit": ["h3image/edit-reference.txt"] }
+    },
+    "h3video": {
+      "default": ["h3video/SKILL.md"],
+      "modes": {
+        "t2v": ["h3video/t2v-i2v-flf2v-prompt-guide.md"],
+        "i2v": ["h3video/t2v-i2v-flf2v-prompt-guide.md"],
+        "flf2v": ["h3video/t2v-i2v-flf2v-prompt-guide.md"],
+        "ref2v": ["h3video/ref2v-prompt-guide.md"]
+      }
+    },
+    "hunyuan3d2.1": { "default": [], "note": "no text-prompt input; image-conditioned pipeline" },
+    "mageflow": { "default": [], "note": "no official prompting guide exists upstream" },
+    "ideogram": {
+      "default": ["ideogram/prompting.md"],
+      "note": "structured JSON captions REQUIRED; plain text must go through magic-prompt-v1.txt"
+    },
+    "krea2": {
+      "default": ["krea2/prompting.md"],
+      "note": "krea2/expansion-system-prompt.txt is an optional LLM-expansion prompt, not loaded by default"
+    },
+    "ltx2.3": {
+      "default": ["ltx2.3/prompting-guide.md"],
+      "modes": { "t2v": ["ltx2.3/t2v-system-prompt.txt"], "i2v": ["ltx2.3/i2v-system-prompt.txt"] }
+    },
+    "ltx2.5": {
+      "default": ["ltx2.5/prompting-guide-multishot.md", "ltx2.5/lighting-prompt-guide.md"],
+      "modes": { "t2v": ["ltx2.5/t2v-system-prompt.txt"], "i2v": ["ltx2.5/i2v-system-prompt.txt"] }
+    },
+    "ming-image": {
+      "default": ["ming-image/prompting.md"],
+      "modes": { "t2i": ["ming-image/t2i-rewriter-system-prompt.txt"] },
+      "examples": ["ming-image/structured-prompt-example.json", "ming-image/layer-samples.txt"]
+    },
+    "moss-image": { "default": ["moss-image/userguide.md", "moss-image/official-skill.md"] },
+    "qwen-image": {
+      "default": [],
+      "modes": { "t2i": ["qwen-image/t2i-2505-system-prompt-en.txt"], "edit": ["qwen-image/edit-2505-system-prompt-en.txt"] },
+      "recipes": {
+        "Qwen-Image-2512*": { "modes": { "t2i": ["qwen-image/t2i-2512-system-prompt-en.txt"] } },
+        "Qwen-Image-Edit-2511*": { "modes": { "edit": ["qwen-image/edit-2505-system-prompt-en.txt"] }, "note": "2511-specific guide unknown; 2505 edit contract is the closest" }
+      }
+    },
+    "qwen-image2.1": {
+      "default": [],
+      "modes": {
+        "t2i": ["qwen-image2.1/t2i-system-prompt.txt"],
+        "edit": ["qwen-image2.1/edit-system-prompt.txt", "qwen-image2.1/edit-example.jsonl"]
+      },
+      "note": "2.1 is its own contract, unrelated to qwen-image (2505/2512)"
+    },
+    "wan2.2": {
+      "modes": {
+        "t2v": ["wan2.2/t2v_a14b_en_sys_prompt.txt"],
+        "i2v": ["wan2.2/i2v_a14b_en_sys_prompt.txt", "wan2.2/i2v_a14b_empty_en_sys_prompt.txt"]
+      },
+      "note": "the A14B prompts are rewriter contracts; *_zh_* variants available for Chinese prompts"
+    },
+    "zimage": {
+      "default": ["zimage/t2i-enhancer-system-prompt-en.txt"],
+      "note": "zimage/t2i-enhancer-system-prompt-zh.txt is the original contract; Turbo ignores negative prompts"
+    }
+  }
+}

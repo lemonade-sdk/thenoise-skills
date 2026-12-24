@@ -1,0 +1,26 @@
+<!-- source: https://github.com/inclusionAI/Ming-Image/tree/main/assets/layer_samples | origin: official | fetched: 2026-12-23 | verbatim (bbox_prompt.txt, christmas_poster_prompt.txt) -->
+
+# bbox_prompt.txt
+
+Decompose this image into 6 layers with the following specifications:
+
+Number of layers: 6
+Layer 1: The foreground element at bbox [491, 546, 624, 813] (normalized 0-999 coordinates on a 1000x1000 scale, xyxy); target: The cat figurine.
+Layer 2: The foreground element at bbox [292, 548, 383, 756] (normalized 0-999 coordinates on a 1000x1000 scale, xyxy); target: The vase.
+Layer 3: The foreground element at bbox [612, 613, 926, 820] (normalized 0-999 coordinates on a 1000x1000 scale, xyxy); target: The books.
+Layer 4: The foreground element at bbox [402, 162, 697, 725] (normalized 0-999 coordinates on a 1000x1000 scale, xyxy); target: The framed picture.
+Layer 5: The foreground element at bbox [202, 360, 394, 719] (normalized 0-999 coordinates on a 1000x1000 scale, xyxy); target: The table lamp.
+Layer 6: The remaining background.
+
+
+# christmas_poster_prompt.txt
+
+Decompose this image into 6 layers with the following specifications:
+
+Number of layers: 6
+Layer 1: The centered lower-middle typography stack reading "MERRY" in a dark teal high-contrast serif, "CHRISTMAS" directly below in a large bold red serif, and "AND HAPPY NEW YEAR" beneath that in a widely letter-spaced dark teal sans-serif.
+Layer 2: A short horizontal flat-illustrated green holly-leaf garland dotted with small red berries, finished by a red ribbon bow tied at its center, placed just under the text and above the bottom baubles.
+Layer 3: A centered stylized red line-art Christmas tree formed by swirling spiral ribbons, decorated with scattered red five-point stars and small red dots, topped by a single larger red star.
+Layer 4: The six flat hanging ornaments suspended by thin dotted gold strings along the top edge — left to right, a dark-teal circular snowflake medallion, a red three-lobed bauble with white floral motifs, a dark-teal twisted icicle, then mirrored on the right by a dark-teal twisted icicle, a red floral bauble, and a dark-teal snowflake medallion.
+Layer 5: Two flat-illustrated pine branches with brown stems and green needles stretching inward from the top-left and top-right corners, framing the upper edge.
+Layer 6: The soft-focus photographic winter background showing frosted snowy pine branches across the top, glowing white bokeh light circles through the middle, and a row of frosted silver, pale-blue, and red glitter baubles (including an etched glass snow-globe with a white deer on the left) along the bottom.

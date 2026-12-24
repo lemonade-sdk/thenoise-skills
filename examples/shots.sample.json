@@ -1,0 +1,13 @@
+[
+  {
+    "prompt": "a red fox trots through fresh snow at the edge of a birch forest at dusk, handheld tracking shot from the left, paws crunching, distant wind",
+    "_comment_first": "first link: plain clip, leave a hand-off; describes the opening state"
+  },
+  {
+    "prompt": "the fox picks up into a run, snow spraying behind it, the camera keeps pace, breathing louder over the wind"
+  },
+  {
+    "prompt": "the fox leaps onto a fallen log and pauses on it, looking toward the camera, wind fading, a single crow call",
+    "_comment_last": "continuation prompts state ONLY the change; h3 chains carry the audio bed forward"
+  }
+]
