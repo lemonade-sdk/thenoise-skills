@@ -1,3 +1,8 @@
+---
+name: image
+description: Generate still images on a thenoise server — text-to-image, edits, takes, reference-conditioned renders, upscales and structure maps. Use for any request to make, restyle, repair or retake an image.
+---
+
 # Image (thenoise)
 
 Ground rules: the pack directory is **read-only** during work — run scripts
