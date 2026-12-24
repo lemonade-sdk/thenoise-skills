@@ -18,6 +18,7 @@ PACK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PACK, "lib"))
 from client import Thenoise, ThenoiseError, same_recipe, load_profile, resolve_profile_arg  # noqa: E402
 from imgsize import image_size
+from lorasteps import step_hint
 
 def load_json(p):
     with open(p) as f:
@@ -195,7 +196,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="print plan + guide paths, submit nothing")
     cli = ap.parse_args()
 
-    cli.shots = load_json(cli.shots)
+    cli.shots = [{"prompt": s} if isinstance(s, str) else s
+                 for s in load_json(cli.shots)]
     tn = Thenoise()
     profile = load_profile(tn, resolve_profile_arg(cli.profile)) if cli.profile else {}
     if profile.get("recipe") and not cli.recipe:
@@ -207,6 +209,22 @@ def main():
     health = tn.health()
     resident = health.get("recipe")
     target = cli.recipe or resident
+    # recipe defaults are config-level (live whether or not the model is
+    # resident), so the step-hint warning gets its chance BEFORE any load
+    defaults = (tn.recipe(target).get("defaults") or {}) if target else {}
+    eff_steps = cli.steps if cli.steps is not None else (prof_fields.get("steps")
+                                                         or defaults.get("steps"))
+    eff_loras = ((prof_fields.get("lora_specs") or []) + list(cli.lora)
+                 + list(cli.lora_first) + list(cli.lora_continuation))
+    hint = step_hint(eff_loras)
+    if hint and eff_steps and hint != eff_steps:
+        print(f"note: a lora's name implies {hint} steps but steps={eff_steps} would be "
+              f"sent — the naming is a convention, not law, but --steps {hint} is "
+              f"probably what you want.", file=sys.stderr)
+    elif hint and eff_steps is None:
+        print(f"note: a lora's name implies {hint} steps and nothing in the chain "
+              f"(flag/profile/recipe) sets a count — the loaded model's default would "
+              f"apply; pass --steps {hint} to follow the name.", file=sys.stderr)
     # loading is for the real run only; dry-run resolves everything live
     if cli.recipe and not cli.dry_run and not same_recipe(resident, cli.recipe):
         health = tn.load_model(cli.recipe)
@@ -222,12 +240,16 @@ def main():
         print(f"no video profile for engine '{engine}' (recipe {target}) — add one to "
               f"references/video-profiles.json or pick another recipe", file=sys.stderr)
         sys.exit(2)
-    defaults = (tn.recipe(target).get("defaults") or {}) if target else {}
-
     p = plan(cli, profile, defaults)
     # the plan's canvas timing is part of what gets sent; will_send must show it
     p_fields = {"frames": p["frames"], "fps": p["fps"]}
     if cli.dry_run:
+        lo1 = list(cli.lora) + list(cli.lora_first)
+        loc = list(cli.lora) + list(cli.lora_continuation)
+        if lo1 or loc:
+            p_fields["lora_specs"] = lo1
+            if p["links"] > 1 and loc != lo1:
+                p_fields["lora_specs_continuations"] = loc
         print(json.dumps({"engine": engine or "(from recipe)", "recipe": target,
                           "would_load": bool(cli.recipe and not same_recipe(resident, cli.recipe)),
                           "will_send": {**defaults, **prof_fields,

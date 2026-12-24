@@ -19,6 +19,7 @@ import argparse, base64, json, os, re, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 from client import Thenoise, ThenoiseError, same_recipe, load_profile, resolve_profile_arg  # noqa: E402
+from lorasteps import step_hint
 
 
 def slug(text):
@@ -75,6 +76,17 @@ def main():
     # recipe numbers come from the recipe: /health defaults are the MODEL's,
     # which is exactly the level the recipe exists to overrule
     defaults = (tn.recipe(target).get("defaults") or {}) if target else {}
+    eff_steps = cli.steps if cli.steps is not None else (prof_fields.get("steps")
+                                                         or defaults.get("steps"))
+    hint = step_hint(list(cli.lora) + list(prof_fields.get("lora_specs") or []))
+    if hint and eff_steps and hint != eff_steps:
+        print(f"note: a lora's name implies {hint} steps but steps={eff_steps} would be "
+              f"sent — the naming is a convention, not law, but --steps {hint} is "
+              f"probably what you want.", file=sys.stderr)
+    elif hint and eff_steps is None:
+        print(f"note: a lora's name implies {hint} steps and nothing in the chain "
+              f"(flag/profile/recipe) sets a count — the loaded model's default would "
+              f"apply; pass --steps {hint} to follow the name.", file=sys.stderr)
     caps = (health.get("capabilities") or {}).get("image") or {}
     if cli.recipe and not cli.dry_run and not same_recipe(resident, cli.recipe):
         print(f"loading {cli.recipe} …", flush=True)

@@ -100,6 +100,10 @@ further fix can start from.
      (120 → 121), so never hand-pick counts like 120 or 240 yourself.
    - **fallback (no native chain)**: re-state key identity and environment in
      every link's prompt to slow drift.
+   - **step-count loras**: turbo-style loras very often carry their step
+     count in the name (`h3-turbo4` → `--steps 4`); the scripts warn when
+     the name and the sent step count disagree — follow the warning unless
+     you know better about that specific lora.
    - **every model**: asked frame counts (and dimensions) are *requests* —
      the engine rounds them to what the model accepts, and chains also eat
      overlap frames on non-terminal links (h3 ≈ 17 per join). The
