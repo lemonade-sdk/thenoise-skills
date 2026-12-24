@@ -10,11 +10,11 @@
     "flux": { "default": ["flux/prompting-flux2.md"] },
     "flux3": { "default": ["flux/prompting-flux2.md"], "note": "inheritance unverified; model is dead-on-arrival" },
     "h3image": {
-      "default": ["h3image/SKILL.md"],
+      "default": ["h3image/prompt-writing.md"],
       "modes": { "t2i": ["h3image/t2i-reference.txt"], "edit": ["h3image/edit-reference.txt"] }
     },
     "h3video": {
-      "default": ["h3video/SKILL.md"],
+      "default": ["h3video/prompt-writing.md"],
       "modes": {
         "t2v": ["h3video/t2v-i2v-flf2v-prompt-guide.md"],
         "i2v": ["h3video/t2v-i2v-flf2v-prompt-guide.md"],

@@ -13,8 +13,8 @@ Not served by the engine (for now); consumers are agents and tooling.
 | fibo2 | `prompting.md` `negative-prompts.json` `vgl-{caption,generate,edit}-system-prompt.txt` `vgl-caption-schema.json` | official | plain text is not the native format — VGL structured-JSON captions are; rewriter system prompts, caption schema and the (structured!) negative prompts preserved verbatim; `Bria-AI/vgl` is the full machinery upstream |
 | flux | `prompting-flux2.md` | official (BFL docs) | FLUX.2 pro/max page; applies to Klein minus API-only bits |
 | flux3 | — | — | inherits the FLUX.2 guide, unverified |
-| h3image | `SKILL.md` `t2i-reference.txt` `edit-reference.txt` | official | MiniMax ships this as an Agent Skill upstream |
-| h3video | `SKILL.md` `t2v-i2v-flf2v-prompt-guide.md` `ref2v-prompt-guide.md` | official | the two guides are the upstream `references/base-en.txt` / `ref-en.txt`; note: ref2v is a LoRA of the base checkpoint in the local recipes, and the two guide modes coexist on one model |
+| h3image | `prompt-writing.md` `t2i-reference.txt` `edit-reference.txt` | official | MiniMax ships this as an Agent Skill upstream; kept as a guide under a non-SKILL name so skill importers don't pick it up |
+| h3video | `prompt-writing.md` `t2v-i2v-flf2v-prompt-guide.md` `ref2v-prompt-guide.md` | official | the prompt-writing file is upstream's SKILL.md (renamed so skill importers skip it); the two guides are the upstream `references/base-en.txt` / `ref-en.txt`; note: ref2v is a LoRA of the base checkpoint in the local recipes, and the two guide modes coexist on one model |
 | hunyuan3d2.1 | — | — | no text-prompt input; image-conditioned pipeline |
 | ideogram | `prompting.md` `magic-prompt-v1.txt` | official | **plain text is not accepted** — JSON caption schema required; `magic-prompt-v1.txt` is the official plain→JSON rewriter |
 | krea2 | `prompting.md` `expansion-system-prompt.txt` | official | official LLM-expansion system prompt included |
