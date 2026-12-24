@@ -41,8 +41,12 @@ its `resolved` request (`link_N.resolved.json`), its chain hand-off, and
   before it are reused untouched, link 2 restarts from link 1's saved
   hand-off. Retaking across a seam that has no saved hand-off (an old
   run's final link) is refused with the reason.
-- **"make it longer"** is a NEW run with the full (longer) shot list —
-  say so and its cost. Never continue a finished video by feeding its
+- **"make it longer"**: if the previous run was an open chain (hand-off
+  files in its `--out`), continue it with `--open-chain` / close it with
+  `--close-chain` ("Open-ended length" section below). Otherwise it is a
+  NEW run with the
+  full (longer) shot list — say so and its cost. Never continue a
+  finished video by feeding its
   last frame as a new clip's first frame: that is a pixel seam wearing a
   continuation, not one (h3's real continuation is the chain hand-off,
   which does not survive a `last` role). If the pieces genuinely stand
@@ -52,6 +56,29 @@ its `resolved` request (`link_N.resolved.json`), its chain hand-off, and
 Retake revalidates against `plan.json` (mode and link count must match)
 and rewrites it only on success — a failed fix always leaves the state a
 further fix can start from.
+
+## Open-ended length: open chains
+
+When the user has **no fixed duration** — "keep going", "we'll know when
+we know", or they may ask for more later — do NOT pick a duration and
+plan up front:
+
+1. `python3 scripts/make_video.py --open-chain --shots one_shot.json --recipe NAME --out DIR`
+   — one segment per run: the first is role `first`, every later segment
+   is `mid`. Each run leaves its chain hand-off in `DIR`, so the video
+   stays continuable across sessions. Chain-capable recipes only; other
+   models cannot truly continue, period.
+2. More → run again (same `--out`, new single-shot file). The whole
+   `video.mp4` in `DIR` rebuilds itself from all links each run.
+3. Satisfied (user says so, or you two land on it) → `--close-chain`
+   with the final segment (role `last`). Closing is terminal: `last`
+   leaves no hand-off; further content needs a fresh `--out`.
+
+Staying open costs nothing beyond the trail cut h3 already applies to
+every non-last segment — there is **no penalty for not closing**, so
+when in doubt, keep the chain open. Segments are complete clips at every
+moment; show the user the whole `video.mp4`, not just the newest part
+(seams — audio above all — can only be judged on the whole).
 
 ## Post-production verbs (after the clip exists)
 
@@ -83,7 +110,9 @@ further fix can start from.
 2. `python3 scripts/make_video.py --dry-run --duration S --shots shots.json
    --recipe NAME` — answers single-vs-chain, link count, and `will_send`
    (every field the recipe declares + your flags; the server never reads the
-   recipe for itself) **without loading anything**.
+   recipe for itself) **without loading anything**. A duration the user
+   *gave* you means plan up front; a duration you'd be *inventing* means
+   open chain ("Open-ended length" section) instead of this step.
 3. Before writing prompts, load the model's contract:
    `python3 scripts/guides_for.py RECIPE --mode t2v|i2v|ref2v` lists the
    official guide files — read them. Universal rules: one beat per prompt;
@@ -129,8 +158,11 @@ further fix can start from.
 5. Run: `python3 scripts/make_video.py --recipe NAME --duration S --shots
    shots.json [--image first.png] [--link-frames N] [--lora ...] --out DIR`.
    Blocking; one line per link; ends with `FINAL <path>`.
-6. Report the final path and duration. Keep `--out DIR` if the user may want
-   to retake a link (hand-offs and per-link files live there).
+6. Report the whole `FINAL <path>`, its measured duration, AND where the
+   per-link parts live — always both: seams (especially audio) can only be
+   judged on the whole, while parts are what a retake reuses. Keep
+   `--out DIR` if the user may want to retake a link or continue the
+   story (hand-offs and per-link files live there).
 
 ## Failure
 

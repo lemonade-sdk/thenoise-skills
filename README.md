@@ -16,7 +16,8 @@ here is client-side.
   deterministic work lives in `scripts/`, not in prose.
 - `scripts/` — creative verbs, each named like the user's request and
   composable through files on disk:
-  - `make_video.py` — a clip or a chain (plan decides; envelopes enforced)
+  - `make_video.py` — a clip, a chain, or an OPEN chain kept extendable
+    across runs (plan decides; envelopes enforced)
   - `make_image.py` — generate or edit stills; `--count` for seed takes
   - `upscale.py` — enlarge a finished image, no diffusion model required
   - `controlmap.py` — canny/lineart/softedge/depth/pose maps from an image,

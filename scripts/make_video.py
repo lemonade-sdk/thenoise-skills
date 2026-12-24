@@ -88,10 +88,44 @@ def measure(path):
     except Exception:
         return None, None
 
+def link_frames_for(cli, chain, defaults, fps):
+    link_frames = cli.link_frames or chain.get("link_frames") or defaults.get("frames")
+    if not link_frames:
+        print("plan: cannot size links — no --link-frames, no trained link in the profile, "
+              "and the live recipe defaults carry no 'frames' (this recipe is one such). "
+              "Pass --link-frames; illegal counts get snapped.", file=sys.stderr)
+        sys.exit(2)
+    link_frames = snap_frames(link_frames, chain)
+    floor = chain.get("single_min_frames")
+    if floor and link_frames < floor:
+        print(f"plan: links of {link_frames}f are under this model's shortest well-formed "
+              f"clip ({floor}f ~ {floor/fps:.1f}s); raise --link-frames.", file=sys.stderr)
+        sys.exit(2)
+    cap = chain.get("single_max_frames")
+    if cap and link_frames > cap:
+        print(f"plan: links of {link_frames}f exceed this model's longest well-formed "
+              f"clip ({cap}f ~ {cap/fps:.1f}s); lower --link-frames and add links.",
+              file=sys.stderr)
+        sys.exit(2)
+    return link_frames
+
 def plan(cli, profile, defaults):
     fps = cli.fps or defaults.get("fps") or 24
     chain = profile.get("chain", {})
     n = len(cli.shots)
+    if cli.open_chain or cli.close_chain:
+        if cli.duration:
+            print("plan: open chains size their segments themselves — drop --duration "
+                  "(an explicit duration means an up-front plan instead)", file=sys.stderr)
+            sys.exit(2)
+        if not chain.get("supported"):
+            print("plan: --open-chain needs a chain-capable recipe: tensor hand-offs are "
+                  "the only real continuation there is. Other models: up-front plan, or "
+                  "storyboard pieces joined as explicit cuts", file=sys.stderr)
+            sys.exit(2)
+        return {"mode": "open-chain", "links": n,
+                "frames": link_frames_for(cli, chain, defaults, fps), "fps": fps,
+                "closing": bool(cli.close_chain)}
     if n == 1:
         if not cli.duration:
             return {"mode": "single", "links": 1, "frames": None, "fps": fps}
@@ -114,30 +148,10 @@ def plan(cli, profile, defaults):
             sys.exit(2)
         return {"mode": "single", "links": 1, "frames": frames, "fps": fps}
     if not cli.duration:
-        print("plan: --duration is required for multi-link plans", file=sys.stderr)
+        print("plan: --duration is required for multi-link plans (or use --open-chain "
+              "for an extendable one)", file=sys.stderr)
         sys.exit(2)
-    link_frames = cli.link_frames or chain.get("link_frames") or defaults.get("frames")
-    if not link_frames:
-        print("plan: cannot size links — no --link-frames, no trained link in the profile, "
-              "and the live recipe defaults carry no 'frames' (this recipe is one such). "
-              "Pass --link-frames; illegal counts get snapped.", file=sys.stderr)
-        sys.exit(2)
-    link_frames = snap_frames(link_frames, chain)
-    if not link_frames:
-        print("plan: cannot size links — no --link-frames, no trained link in the profile, "
-              "and the live recipe default has no 'frames'", file=sys.stderr)
-        sys.exit(2)
-    floor = chain.get("single_min_frames")
-    if floor and link_frames < floor:
-        print(f"plan: links of {link_frames}f are under this model's shortest well-formed "
-              f"clip ({floor}f ~ {floor/fps:.1f}s); raise --link-frames.", file=sys.stderr)
-        sys.exit(2)
-    cap = chain.get("single_max_frames")
-    if cap and link_frames > cap:
-        print(f"plan: links of {link_frames}f exceed this model's longest well-formed "
-              f"clip ({cap}f ~ {cap/fps:.1f}s); lower --link-frames and add links.",
-              file=sys.stderr)
-        sys.exit(2)
+    link_frames = link_frames_for(cli, chain, defaults, fps)
     link_s = link_frames / fps
     want = max(2, -(-cli.duration // link_s))
     if chain.get("supported"):
@@ -191,6 +205,11 @@ def main():
                     "user likes); applies under explicit flags, validated live")
     ap.add_argument("--retake-from", type=int, metavar="K", help="rerun links K..N reusing the "
                     "kept prefix links and link K-1's saved hand-off (prompts for K.. may change)")
+    ap.add_argument("--open-chain", action="store_true", help="vague or open-ended length: each "
+                    "shot is one first/mid segment, every run leaves hand-offs in --out so the "
+                    "video stays extendable run after run (chain-capable recipes only)")
+    ap.add_argument("--close-chain", action="store_true", help="append the shots to the open "
+                    "chain in --out as its FINAL segment (role last)")
     ap.add_argument("--dry-run", action="store_true", help="print plan + guide paths, submit nothing")
     cli = ap.parse_args()
 
@@ -261,7 +280,7 @@ def main():
         return
     os.makedirs(cli.out, exist_ok=True)
 
-    strategy = p["mode"]
+    strategy = "chain" if p["mode"] == "open-chain" else p["mode"]
     def loras_for_link(i, shot):
         if "lora_specs" in shot:
             return shot["lora_specs"]          # per-link replace: fully explicit wins
@@ -297,19 +316,45 @@ def main():
                 sys.exit(f"retake: missing kept link {f}")
             links_out.append(f)
         run_start = cli.retake_from
-        if p["mode"] == "chain" and run_start > 1:
+        if p["mode"] in ("chain", "open-chain") and run_start > 1:
             chain_path = os.path.join(cli.out, f"link_{run_start - 1}.chain.safetensors")
             if not os.path.exists(chain_path):
                 sys.exit(f"no hand-off saved at that seam (a role-last link leaves none) — "
                          f"retake from a later link, or rerun the whole video")
-    new_plan = {"mode": p["mode"], "links": len(cli.shots),
+    name_offset = 0
+    if p["mode"] == "open-chain":
+        old = load_json(plan_path) if os.path.exists(plan_path) else None
+        if old and old.get("mode") != "open-chain":
+            sys.exit(f"{cli.out} holds a {old['mode']} plan — open chains continue only "
+                     f"open chains; use a fresh --out")
+        if cli.close_chain and not old:
+            sys.exit("--close-chain needs an open chain in --out (--open-chain first)")
+        if old:
+            if old.get("closed"):
+                sys.exit("this chain is closed — its last segment left no hand-off; "
+                         "a new video needs a fresh --out")
+            name_offset = old["links"]
+            for j in range(1, name_offset + 1):
+                f = os.path.join(cli.out, f"link_{j}.{cli.output_format}")
+                if not os.path.exists(f):
+                    sys.exit(f"open chain: missing earlier link {f}")
+                links_out.append(f)
+            chain_path = os.path.join(cli.out, f"link_{name_offset}.chain.safetensors")
+            if not os.path.exists(chain_path):
+                sys.exit(f"open chain: link {name_offset} left no hand-off on disk "
+                         f"({os.path.basename(chain_path)}); the server's chain endpoint "
+                         f"is one-shot, so that state is gone and this chain cannot "
+                         f"continue — start a fresh --out")
+    new_plan = {"mode": p["mode"], "links": name_offset + len(cli.shots),
                 "recipe": resident, "engine": engine,
                 "fps": p.get("fps"), "frames": p.get("frames")}
+    if p["mode"] == "open-chain":
+        new_plan["closed"] = bool(p.get("closing"))
     try:
         for i, shot in enumerate(cli.shots, 1):
             if i < run_start:
                 continue
-            idx = i
+            idx = i + name_offset
             body = {**defaults, **prof_fields, "prompt": shot["prompt"], "output_format": cli.output_format}
             if p["fps"]: body["fps"] = p["fps"]
             # the recipe's numbers are read by nobody server-side (requests
@@ -337,17 +382,22 @@ def main():
                     body["references"] = [b64(p) for p in cli.reference]
                 if p["frames"]: body["frames"] = p["frames"]
             if strategy == "chain":
-                role = "first" if i == 1 else ("last" if i == len(cli.shots) else "mid")
+                if p["mode"] == "open-chain":
+                    role = ("last" if (p.get("closing") and i == len(cli.shots))
+                            else "first" if idx == 1 else "mid")
+                else:
+                    role = "first" if i == 1 else ("last" if i == len(cli.shots) else "mid")
                 cont = {"role": role}
                 if role != "first":
                     if not chain_path:
-                        sys.exit(f"link {i}: missing hand-off file")
+                        sys.exit(f"link {idx}: missing hand-off file")
                     cont["from"] = base64.b64encode(open(chain_path, "rb").read()).decode()
-                elif cli.width: 
-                    body["width"], body["height"] = cli.width, (cli.height or body.get("height"))
+                else:
+                    if cli.width:
+                        body["width"], body["height"] = cli.width, (cli.height or body.get("height"))
                     if cli.image: body["image"] = b64(cli.image)
                 body["continuation"] = cont
-                if i > 1 and strategy != "frame-i2v":
+                if idx > 1 and strategy != "frame-i2v":
                     body.pop("image", None)
             if strategy == "frame-i2v" and links_out:
                 prev = links_out[-1]
@@ -367,19 +417,23 @@ def main():
             print(f"link {idx} done -> {mp4}" + (f" ({n}f, {sec:.2f}s measured)" if n else ""),
                   flush=True)
             if strategy == "chain":
-                ch = os.path.join(cli.out, f"link_{idx}.chain.safetensors")
-                try:
-                    tn.download(f"/jobs/{rec['id']}/chain", ch)
-                    chain_path = ch
-                except ThenoiseError as e:
-                    if i == len(cli.shots):
-                        chain_path = None  # role last leaves no hand-off
-                    else:
-                        raise
+                if role == "last":
+                    chain_path = None
+                else:
+                    ch = os.path.join(cli.out, f"link_{idx}.chain.safetensors")
+                    try:
+                        tn.download(f"/jobs/{rec['id']}/chain", ch)
+                        chain_path = ch
+                    except ThenoiseError:
+                        sys.exit(f"link {idx}: server offered no hand-off — the chain "
+                                 f"endpoint is one-shot; a non-last link without it means "
+                                 f"nothing further can render")
 
         final = os.path.join(cli.out, f"video.{cli.output_format}")
         if len(links_out) == 1:
-            shutil.move(links_out[0], final)
+            # copy, not move: the per-link files are part of the run's
+            # contract (retake and open-chain continuation read them)
+            shutil.copy2(links_out[0], final)
         else:
             lst = os.path.join(cli.out, "concat.txt")
             open(lst, "w").write("".join(f"file '{os.path.abspath(p)}'\n" for p in links_out))
