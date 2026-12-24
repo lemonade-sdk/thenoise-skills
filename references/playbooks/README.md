@@ -14,3 +14,6 @@ them, never contain them.
   sheet usable as the identity anchor for later scenes
 - `storyboard.md` — many independent shots cut together (teaser, montage):
   uniform canvas, per-shot generation, `stitch.py` assembly
+- `repair.md` — fix local defects (wrong toes, melted hands): paint the
+  region flat, re-edit with the ORIGINAL request recovered from the PNG
+  sidecar

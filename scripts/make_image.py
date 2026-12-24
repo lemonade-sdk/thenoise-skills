@@ -20,6 +20,7 @@ import argparse, base64, json, os, re, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 from client import Thenoise, ThenoiseError, same_recipe, load_profile, resolve_profile_arg  # noqa: E402
 from lorasteps import step_hint
+from imgsize import image_size
 
 
 def slug(text):
@@ -99,9 +100,11 @@ def main():
         print(f"warning: resident model ({target}) reports no image editing capability", file=sys.stderr)
     if cli.dry_run:
         will = {**defaults, **prof_fields}
-        if cli.image:  # edit input is the sane canvas; engine takes its size
-            if cli.width is None: will.pop("width", None)
-            if cli.height is None: will.pop("height", None)
+        if cli.image:  # edit input is the canvas: material > profile > recipe
+            m = image_size(cli.image[0])
+            if m:
+                if cli.width is None: will["width"] = m[0]
+                if cli.height is None: will["height"] = m[1]
         for k, v in (("steps", cli.steps), ("guidance_scale", cli.guidance),
                      ("width", cli.width), ("height", cli.height)):
             if v is not None: will[k] = v
@@ -138,11 +141,13 @@ def main():
                 base_loras = body.get("lora_specs") or []
                 body["lora_specs"] = base_loras + cli.lora if isinstance(base_loras, list) else cli.lora or base_loras
             if cli.image:
-                # an edit input is the sane canvas: omit size and the engine
-                # takes it from the first image (documented behaviour);
-                # profile/recipe sizes must not sneak past the user's picture
-                if cli.width is None and "width" not in base: body.pop("width", None)
-                if cli.height is None and "height" not in base: body.pop("height", None)
+                # the user's picture IS the canvas: material overrides
+                # profile/recipe sizes; engines that would inherit anyway
+                # just get told, and those that use defaults stay honest
+                m = image_size(cli.image[0])
+                if m:
+                    if cli.width is None: body["width"] = m[0]
+                    if cli.height is None: body["height"] = m[1]
             if cli.extra: body.update(json.loads(cli.extra))
             body["output_format"] = cli.output_format
 

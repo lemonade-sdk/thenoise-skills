@@ -22,6 +22,8 @@ here is client-side.
   - `upscale.py` — enlarge a finished image, no diffusion model required
   - `controlmap.py` — canny/lineart/softedge/depth/pose maps from an image,
     no model required (feed them to edit-trained models for structure control)
+  - `maskout.py` — paint image regions flat (the delete step of
+    mask-and-regenerate repair); boxes come from whoever looked at the image
   - `mix_music.py` — duck/mix/replace/mute music over a video's audio
   - `stitch.py` — timeline-concatenate independent clips (storyboards,
     montages): one canvas, one fps, letterboxed, silent clips get silence
