@@ -42,10 +42,12 @@ its `resolved` request (`link_N.resolved.json`), its chain hand-off, and
   hand-off. Retaking across a seam that has no saved hand-off (an old
   run's final link) is refused with the reason.
 - **"make it longer"** is a NEW run with the full (longer) shot list —
-  say so and its cost. Appending to an old final is deliberately not
-  offered: continuing from its last frame is a new clip wearing a
-  continuation, not continuity. If the pieces are visually close enough,
-  the honest tool is `stitch.py` and an explicit cut.
+  say so and its cost. Never continue a finished video by feeding its
+  last frame as a new clip's first frame: that is a pixel seam wearing a
+  continuation, not one (h3's real continuation is the chain hand-off,
+  which does not survive a `last` role). If the pieces genuinely stand
+  alone, `stitch.py` joins them as an explicit cut — and present it as a
+  cut.
 
 Retake revalidates against `plan.json` (mode and link count must match)
 and rewrites it only on success — a failed fix always leaves the state a
