@@ -191,8 +191,6 @@ def main():
                     "user likes); applies under explicit flags, validated live")
     ap.add_argument("--retake-from", type=int, metavar="K", help="rerun links K..N reusing the "
                     "kept prefix links and link K-1's saved hand-off (prompts for K.. may change)")
-    ap.add_argument("--extend", action="store_true", help="append the shots to the previous run's "
-                    "video in --out, continuing from its last frame")
     ap.add_argument("--dry-run", action="store_true", help="print plan + guide paths, submit nothing")
     cli = ap.parse_args()
 
@@ -285,20 +283,8 @@ def main():
     chain_path = None  # local path of the latest hand-off (bytes never printed)
     links_out = []
     plan_path = os.path.join(cli.out, "plan.json")
-    run_start, name_offset = 1, 0
-    if cli.extend:
-        old = load_json(plan_path) if os.path.exists(plan_path) else None
-        old_final = os.path.join(cli.out, f"video.{cli.output_format}")
-        if not old or not os.path.exists(old_final):
-            sys.exit(f"--extend needs a previous run in {cli.out} (plan.json + video file)")
-        links_out = [old_final]
-        name_offset = old["links"]
-        if p["mode"] != "single":
-            print("extend: continuing via last-frame i2v (role-last left no hand-off); "
-                  "continuity across the seam is visual, not tensor", file=sys.stderr)
-        p["mode"] = "frame-i2v"
-        strategy = p["mode"]
-    elif cli.retake_from:
+    run_start = 1
+    if cli.retake_from:
         old = load_json(plan_path) if os.path.exists(plan_path) else None
         if not old:
             sys.exit(f"--retake-from needs a previous run in {cli.out} (plan.json)")
@@ -316,14 +302,14 @@ def main():
             if not os.path.exists(chain_path):
                 sys.exit(f"no hand-off saved at that seam (a role-last link leaves none) — "
                          f"retake from a later link, or rerun the whole video")
-    new_plan = {"mode": p["mode"], "links": name_offset + len(cli.shots),
+    new_plan = {"mode": p["mode"], "links": len(cli.shots),
                 "recipe": resident, "engine": engine,
                 "fps": p.get("fps"), "frames": p.get("frames")}
     try:
         for i, shot in enumerate(cli.shots, 1):
             if i < run_start:
                 continue
-            idx = i + name_offset
+            idx = i
             body = {**defaults, **prof_fields, "prompt": shot["prompt"], "output_format": cli.output_format}
             if p["fps"]: body["fps"] = p["fps"]
             # the recipe's numbers are read by nobody server-side (requests
@@ -406,7 +392,7 @@ def main():
         print(f"FINAL {final} ({os.path.getsize(final)} bytes" +
               (f", {n}f {sec:.2f}s measured" if n else "") +
               f", {len(links_out)} links, engine {engine}, recipe {resident})")
-        # plan.json only after success: a failed retake/extend must leave the
+        # plan.json only after success: a failed retake must leave the
         # plan its artifacts still match
         json.dump(new_plan, open(plan_path, "w"), indent=2)
     except (ThenoiseError, SystemExit) as e:

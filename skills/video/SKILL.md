@@ -1,6 +1,6 @@
 ---
 name: video
-description: Generate video on a thenoise server — a single clip or a continuous video of any target duration, with prompt contracts respected. Use for any request to make, generate, extend or retake a video/clip. Chaining is applied only when the target exceeds the model's single-clip envelope; the script decides.
+description: Generate video on a thenoise server — a single clip or a continuous video of any target duration, with prompt contracts respected. Use for any request to make or retake a video/clip. Chaining is applied only when the target exceeds the model's single-clip envelope; the script decides.
 ---
 
 # Video (thenoise)
@@ -30,7 +30,7 @@ When ambiguous between first-frame and reference ("here's my fox"), ask ONE
 question: "should the video open exactly on this image, or should the fox
 appear in a new scene?" — the answer picks the mode.
 
-## Fixing takes: retake and extend
+## Fixing takes: retake
 
 A finished run keeps everything needed to fix itself: every link's mp4,
 its `resolved` request (`link_N.resolved.json`), its chain hand-off, and
@@ -41,13 +41,14 @@ its `resolved` request (`link_N.resolved.json`), its chain hand-off, and
   before it are reused untouched, link 2 restarts from link 1's saved
   hand-off. Retaking across a seam that has no saved hand-off (an old
   run's final link) is refused with the reason.
-- **"make it longer"** → new prompts in the shots file, `--extend`, same
-  `--out`: the new links continue from the current last frame — visual
-  continuity, not tensor (role-last leaves no hand-off); say so to the
-  user. The old final becomes the prefix of the new one.
+- **"make it longer"** is a NEW run with the full (longer) shot list —
+  say so and its cost. Appending to an old final is deliberately not
+  offered: continuing from its last frame is a new clip wearing a
+  continuation, not continuity. If the pieces are visually close enough,
+  the honest tool is `stitch.py` and an explicit cut.
 
-Both revalidate against `plan.json` (mode and link count must match) and
-only rewrite it on success — a failed fix always leaves the state a
+Retake revalidates against `plan.json` (mode and link count must match)
+and rewrites it only on success — a failed fix always leaves the state a
 further fix can start from.
 
 ## Post-production verbs (after the clip exists)
@@ -127,7 +128,7 @@ further fix can start from.
    shots.json [--image first.png] [--link-frames N] [--lora ...] --out DIR`.
    Blocking; one line per link; ends with `FINAL <path>`.
 6. Report the final path and duration. Keep `--out DIR` if the user may want
-   to extend or retake a link (hand-offs and per-link files live there).
+   to retake a link (hand-offs and per-link files live there).
 
 ## Failure
 
