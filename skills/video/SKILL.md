@@ -129,9 +129,11 @@ moment; show the user the whole `video.mp4`, not just the newest part
      model card) — the server accepts any frame count, quality does not.
      Chains carry *sound* — write the audio bed and let new
      content arrive over a second or more; business crammed into the join's
-     head breaks it. Chain links are rendered at the server's own link
-     length (the recipe default frames, ≈124f observed) — `--link-frames`
-     does not extend them; for more time write more links.
+     head breaks it. Maximize each link's length within the model's
+     envelope (`--link-frames 360` for h3) — every extra link means another
+     trail cut, another seam to write and another chance to lose
+     continuity; frames you send are frames you get (modulo engine
+     rounding; measure, don't re-plan).
    - **wan2.2**: one continuous "doing X" phrasing per 81-frame link
      (81f @ 16 fps ≈ 5 s, its trained length).
    - **ltx (2.3/2.5)**: no native chain — long content is last-frame i2v

@@ -357,6 +357,7 @@ def main():
             idx = i + name_offset
             body = {**defaults, **prof_fields, "prompt": shot["prompt"], "output_format": cli.output_format}
             if p["fps"]: body["fps"] = p["fps"]
+            if p["frames"]: body["frames"] = p["frames"]
             # the recipe's numbers are read by nobody server-side (requests
             # resolve request -> marker -> adapter default), so the recipe is
             # merged in here and the user's explicit flags win on top
@@ -380,7 +381,6 @@ def main():
                 if cli.end_image: body["end_image"] = b64(cli.end_image)
                 if cli.reference:
                     body["references"] = [b64(p) for p in cli.reference]
-                if p["frames"]: body["frames"] = p["frames"]
             if strategy == "chain":
                 if p["mode"] == "open-chain":
                     role = ("last" if (p.get("closing") and i == len(cli.shots))
@@ -404,7 +404,6 @@ def main():
                 ff = os.path.join(cli.out, f"link_{idx - 1}_lastframe.png")
                 first_frame_of(prev, ff, cli.out)
                 body["image"] = b64(ff)
-                body["frames"] = p["frames"]
 
             print(f"link {idx} [{strategy}] submitting…", flush=True)
             rec = tn.video(body)
