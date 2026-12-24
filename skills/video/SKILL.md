@@ -137,6 +137,10 @@ moment; show the user the whole `video.mp4`, not just the newest part
      of the same style alongside the base one); loras are listed live via
      `scripts/loras.py` — match the variant to the mode rather than
      assuming one lora covers both.
+     Under extreme motion, reference-conditioned subjects can drift —
+     invented details (a tail, an extra strap) or lost ones. Check the
+     links' contact sheets before continuing a chain off a drifting
+     state; a retake is cheaper than a sequel to a hallucination.
      Chains carry *sound* — write the audio bed and let new
      content arrive over a second or more; business crammed into the join's
      head breaks it. Maximize each link's length within the model's
