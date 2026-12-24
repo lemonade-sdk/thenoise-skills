@@ -59,6 +59,12 @@ further fix can start from.
 - `extract_frame.py VIDEO --first|--last|--at T|--grid N` — end cards,
   thumbnails, contact sheets for comparing takes, and the last frame of take
   1 as the `--image` of a follow-up chain.
+- `stitch.py CLIP CLIP ... --out X` — timeline-concatenate **independent**
+  shots (storyboards, montages); normalizes canvas/fps, letterboxes, fills
+  silence. Not a substitute for chaining when shots must be continuous.
+- **Recurring workflow?** (storyboard, character sheet…) check
+  `references/playbooks/README.md` — open the matching playbook only when
+  the request matches.
 
 ## Workflow
 

@@ -12,3 +12,5 @@ them, never contain them.
 
 - `character-sheet.md` — turn a reference image into a multi-view identity
   sheet usable as the identity anchor for later scenes
+- `storyboard.md` — many independent shots cut together (teaser, montage):
+  uniform canvas, per-shot generation, `stitch.py` assembly
