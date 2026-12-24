@@ -14,9 +14,14 @@ back for free.
    original loras into the edit: they belong to that model, which may not
    even be the one you edit with. The *prompt* is the thing worth
    recovering.
-3. **Locate the defects yourself**: you can see the image — state the
-   native-pixel boxes out loud (they go in the log; the user can correct
-   them without re-explaining where things are).
+3. **Defects come from the user — do not self-diagnose.** Model detection
+   of artifacts is measurably unreliable: it tends to find defects where
+   artifacts stereotypically live (feet!) and bless the real one (a hand
+   read as "stylistic nails"). Mask only regions the user named. Your
+   job at this step is *zoom inspection*: crop each named region at
+   native resolution and enlarge it — anatomy failures are invisible at
+   whole-image scale — then state the native-pixel box(es) so the user
+   can correct them cheaply.
 4. **Paint them flat**: `python3 scripts/maskout.py COPY.png --out masked.png
    --box x,y,w,h [--blur 8]`. White works because it is maximally "nothing
    here"; blur feathers the seam for painterly styles.
@@ -32,7 +37,9 @@ back for free.
    recipe defaults).
 6. **Judge crops, not whole images**: re-crop the masked regions from each
    take and compare against the defect list. Seeds differ per take —
-   generate 2-3 and pick.
+   generate 2-3 and pick. The edit re-renders the whole picture: also
+   glance at the whole frame (downscaled is fine) to confirm nothing
+   outside the box drifted.
 7. If repaints keep re-creating the defect, the prompt itself is inviting
    it — adjust the wording in that one clause and repeat; structure maps
    are the fallback (pose maps can restructure limbs; depth will happily
