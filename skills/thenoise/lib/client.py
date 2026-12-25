@@ -1,7 +1,5 @@
-"""Thin stdlib client for a thenoise server. See ../README.md (pack root)."""
+"""Thin stdlib client for a thenoise server."""
 import json, os, sys, time, urllib.request, urllib.error
-
-PACK_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _server_url():
     """Thenoise URL resolution: env var, then the USER's own config file.

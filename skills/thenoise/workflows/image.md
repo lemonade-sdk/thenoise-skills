@@ -1,14 +1,7 @@
----
-name: image
-description: Generate still images on a thenoise server — text-to-image, edits, takes, reference-conditioned renders, upscales and structure maps. Use for any request to make, restyle, repair or retake an image.
----
+# Image workflow (thenoise)
 
-# Image (thenoise)
-
-Ground rules: the pack directory is **read-only** during work — run scripts
-from the user's project dir, put `--out` there, and if the pack itself is
-broken, report it instead of editing it mid-task. Never hand-write curl
-against the job API: `scripts/make_image.py` owns submit, wait, the one-shot
+Shared ground rules live in `../SKILL.md`; all paths are relative to the
+skill directory. `scripts/make_image.py` owns submit, wait, the one-shot
 content fetch, and saving each job's `resolved` request beside its file (so a
 picture is reproducible from disk).
 

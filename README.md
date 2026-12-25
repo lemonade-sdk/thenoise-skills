@@ -11,11 +11,17 @@ here is client-side.
 
 ## Layout
 
-- `skills/` — one `SKILL.md` per creative area: a materials→meaning table
-  (what the user handed you), a workflow, and a confirm-once rule. The
-  deterministic work lives in `scripts/`, not in prose.
-- `scripts/` — creative verbs, each named like the user's request and
-  composable through files on disk:
+Everything an agent needs lives inside **`skills/thenoise/`** — the Agent
+Skills standard requires a self-contained skill directory (installers copy
+one folder, not the repo), so scripts, lib, references and guide-map are
+all inside it. The repo around it is packaging for humans.
+
+- `skills/thenoise/SKILL.md` — the router: shared ground rules and which
+  medium workflow to open:
+  - `workflows/image.md`, `workflows/video.md` — materials→meaning tables,
+    workflows, confirm-once rules. Opened per request, never both by default.
+- `skills/thenoise/scripts/` — creative verbs, each named like the user's
+  request and composable through files on disk:
   - `make_video.py` — a clip, a chain, or an OPEN chain kept extendable
     across runs (plan decides; envelopes enforced)
   - `make_image.py` — generate or edit stills; `--count` for seed takes
@@ -36,16 +42,17 @@ here is client-side.
     offline self-check that guide-map.json references only files that
     exist; `--inventory` lists a server's recipes without a guide family —
     the harvest queue for pack authors, never a verdict
-- `lib/` — thin client for the thenoise HTTP API (`client.py`).
-  Nothing here imports the engine.
-- `references/guides/` — curated prompt contracts per model family, harvested
-  from official sources. `references/guides/README.md` is the human manifest;
-  `guide-map.json` is the machine map (recipe family + mode → files).
+- `skills/thenoise/lib/` — thin client for the thenoise HTTP API
+  (`client.py`). Nothing here imports the engine.
+- `skills/thenoise/references/guides/` — curated prompt contracts per model
+  family, harvested from official sources. `references/guides/README.md` is
+  the human manifest; `skills/thenoise/guide-map.json` is the machine map
+  (recipe family + mode → files).
   `references/video-profiles.json` holds the few machine facts the API does
   not report (chain envelopes, hand-off requirements).
 
-The pack directory is read-only during work: run scripts from the user's
-project dir; report pack bugs instead of patching them mid-task.
+The skill directory is read-only during work: run scripts from the user's
+project dir; report skill bugs instead of patching them mid-task.
 
 ## Personalization contract
 
@@ -66,8 +73,9 @@ with the pack — add it to your `.gitignore` when a project uses it):
 - `personal/characters/<name>.md` — a recurring subject: prompt block,
   reference image paths, what worked last time.
 
-Playbooks (`references/playbooks/`) are workflows parameterized by these
-files: procedure in the pack, subject and taste outside it.
+Playbooks (`skills/thenoise/references/playbooks/`) are workflows
+parameterized by these files: procedure in the pack, subject and taste
+outside it.
 
 ## Guide licensing note
 

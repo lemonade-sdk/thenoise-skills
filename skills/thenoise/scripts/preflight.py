@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Pack maintenance tool — not part of any job workflow.
 
-Default (offline): self-consistency. guide-map.json parses and every guide
-file it references exists. A stale path in that hand-edited map would
+Default (offline): self-consistency. The skill tree satisfies the Agent
+Skills importer invariants (one SKILL.md, valid frontmatter, promised
+workflow files present), and guide-map.json parses with every guide file
+it references existing. A stale path in that hand-edited map would
 otherwise detonate mid-session inside guides_for; this catches it at edit
 time. Exit 1 = the pack is broken.
 
@@ -43,9 +45,30 @@ def referenced_files(fams):
                 referenced.update(files)
     return referenced
 
+def structure_problems():
+    """Agent Skills importer invariants, checked offline: exactly one
+    SKILL.md in the tree (importers glob the filename recursively — a
+    vendored upstream skill file becomes a rogue skill), it opens with
+    frontmatter (importers reject anything else), and the workflows the
+    router promises exist."""
+    problems = []
+    skills = [os.path.join(r, f) for r, _, fs in os.walk(PACK)
+              for f in fs if f == "SKILL.md"]
+    if len(skills) != 1:
+        problems.append(f"expected exactly one SKILL.md, found {len(skills)}: {skills}")
+        return problems
+    text = open(skills[0]).read()
+    if not text.startswith("---\n") or text.count("\n---", 4, 2000) < 1:
+        problems.append("SKILL.md does not open with a frontmatter block")
+    for wf in ("workflows/image.md", "workflows/video.md"):
+        if not os.path.isfile(os.path.join(PACK, wf)):
+            problems.append(f"router promises missing {wf}")
+    return problems
+
 def main():
+    problems = structure_problems()
     fams = json.load(open(os.path.join(PACK, "guide-map.json")))["families"]
-    problems = [f"missing guide file: references/guides/{rel}"
+    problems += [f"missing guide file: references/guides/{rel}"
                 for rel in sorted(referenced_files(fams))
                 if not os.path.isfile(os.path.join(PACK, "references", "guides", rel))]
     for p in problems:

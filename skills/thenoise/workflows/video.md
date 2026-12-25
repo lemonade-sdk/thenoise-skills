@@ -1,17 +1,9 @@
----
-name: video
-description: Generate video on a thenoise server — a single clip or a continuous video of any target duration, with prompt contracts respected. Use for any request to make or retake a video/clip. Chaining is applied only when the target exceeds the model's single-clip envelope; the script decides.
----
+# Video workflow (thenoise)
 
-# Video (thenoise)
-
-Ground rules: the pack directory is **read-only** during work — run scripts
-from the user's project dir, put `--out` there, and if the pack itself is
-broken, report it to the user; never edit scripts/profiles/guides mid-task to
-force a path through. One path for one clip or many: `scripts/make_video.py`;
-chaining appears only when the target exceeds the model's single-clip
-guidance envelope, and the plan decides that, not you. Never hand-write curl
-against the job API.
+Shared ground rules live in `../SKILL.md`; all paths are relative to the
+skill directory. One path for one clip or many:
+`scripts/make_video.py`; chaining appears only when the target exceeds the
+model's single-clip guidance envelope, and the plan decides that, not you.
 
 ## What the user handed you means what
 
