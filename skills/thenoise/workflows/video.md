@@ -188,3 +188,10 @@ Exit 2 = re-plan: the stderr message states exactly what is needed (link
 count, envelope, missing frames). Exit 3 = server/job failure — read
 `out/trace.json` (plan, links done, server error) before retrying. Outputs
 are handed out once by the server; never re-fetch, rerun the link instead.
+A job that dies at step 1 with a tensor-geometry/shape `ValueError` was fed
+a mode the resident checkpoint's trunk does not have: capability flags
+describe model *classes*, not the checkpoint behind them, so a live
+`t2v: true` can still sit on an image-conditioned model that has no path
+for a prompt-only run. Do not re-run the same mode hoping — retry once
+with the other mode (`--image`) or another recipe, and tell the user which
+capability the server overstated.

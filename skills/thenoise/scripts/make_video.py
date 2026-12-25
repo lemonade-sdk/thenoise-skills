@@ -21,8 +21,12 @@ from imgsize import image_size
 from lorasteps import step_hint
 
 def load_json(p):
-    with open(p) as f:
-        return json.load(f)
+    try:
+        with open(p) as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        print(f"cannot read {p}: {e}", file=sys.stderr)
+        sys.exit(2)
 
 PROFILES = load_json(os.path.join(PACK, "references", "video-profiles.json"))
 
@@ -128,7 +132,12 @@ def plan(cli, profile, defaults):
                 "closing": bool(cli.close_chain)}
     if n == 1:
         if not cli.duration:
-            return {"mode": "single", "links": 1, "frames": None, "fps": fps}
+            # an asked clip length is honored in every mode, single included;
+            # without one the engine's preference stands — never send null
+            frames = cli.link_frames
+            return {"mode": "single", "links": 1,
+                    "frames": snap_frames(frames, chain) if frames else None,
+                    "fps": fps}
         frames = snap_frames(round(cli.duration * fps), chain)
         cap = chain.get("single_max_frames")
         floor = chain.get("single_min_frames")
@@ -259,7 +268,8 @@ def main():
         sys.exit(2)
     p = plan(cli, profile, defaults)
     # the plan's canvas timing is part of what gets sent; will_send must show it
-    p_fields = {"frames": p["frames"], "fps": p["fps"]}
+    p_fields = {k: v for k, v in (("frames", p["frames"]), ("fps", p["fps"]))
+                if v is not None}
     if cli.dry_run:
         lo1 = list(cli.lora) + list(cli.lora_first)
         loc = list(cli.lora) + list(cli.lora_continuation)
